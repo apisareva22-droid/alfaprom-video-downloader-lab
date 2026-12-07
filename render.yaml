@@ -1,0 +1,8 @@
+services:
+  - type: web
+    name: alfaprom-video-downloader-lab
+    runtime: docker
+    plan: free
+    envVars:
+      - key: MAX_FILE_MB
+        value: "2048"

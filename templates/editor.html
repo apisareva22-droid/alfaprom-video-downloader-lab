@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ALFAPROM Video Downloader</title>
+  <link rel="icon" type="image/x-icon" sizes="16x16 32x32 48x48 64x64" href="{{ url_for('static', filename='favicon.ico') }}?v=alfaprom-a1">
+  <link rel="icon" type="image/svg+xml" sizes="any" href="{{ url_for('static', filename='favicon.svg') }}?v=alfaprom-a1">
+  <link rel="stylesheet" href="{{ url_for('static', filename='editor.css') }}?v=manager-feedback-1">
+</head>
+<body>
+<main class="wrap">
+  <section class="card">
+    <h1><span class="logo">ALFAPROM</span> Video Downloader</h1>
+    <p>Вставь ссылку на видео. Сервис скачает его и подготовит MP4 с H.264/AAC.</p>
+    <label for="url" class="visually-hidden">Ссылка на видео</label>
+    <input id="url" type="url" placeholder="Rutube / VK / YouTube / Vimeo / m3u8 / прямая ссылка">
+    <div {% if not protected %}hidden{% endif %}><label for="pw">Пароль</label><input id="pw" type="password"></div>
+    <button id="go">Скачать видео</button>
+    <div class="bar"><div id="download-fill" class="fill"></div></div>
+    <div id="status" class="muted" role="status" aria-live="polite"></div><div class="info"></div>
+    <section id="tools" hidden>
+      <div class="player-heading"><h2 id="player-title">Ваше видео</h2><span id="duration" class="muted"></span></div>
+      <div id="frame" class="frame">
+        <video id="video" preload="auto" playsinline></video><canvas id="selection-frame" hidden aria-label="Неподвижный кадр для выделения надписей"></canvas><div id="regions-layer" tabindex="0" role="group" aria-label="Выбор и редактирование рамок надписей" hidden></div>
+        <video id="effects-source" preload="auto" muted playsinline hidden></video><canvas id="effects-preview" aria-label="Предпросмотр обработки надписей" hidden></canvas>
+        <span id="media-loading" class="media-loading" role="status" aria-live="polite" hidden></span>
+        <div id="player-controls" class="player-controls">
+          <section id="trim-editor" hidden aria-label="Редактор обрезки видео">
+            <div class="trim-heading"><strong>Редактор видео</strong><button id="cancel-trim" class="text-button">Свернуть редактор</button></div>
+            <div class="trim-actions"><button id="mark-selection">Отметить удаление</button><button id="add-fragment" hidden>Добавить ещё фрагмент</button><button id="confirm-cut" disabled>Обрезать видео</button><button id="undo" class="secondary" disabled>Отменить удаление</button></div>
+            <p id="trim-hint" aria-live="polite">Смотрите видео. Нажмите «Отметить удаление», когда найдёте ненужный участок.</p>
+          <div id="cut-list" class="cut-list" aria-label="Выбрать фрагмент для изменения"></div>
+          </section>
+          <div class="playback-row">
+            <button id="play-pause" class="play-button" aria-label="Воспроизвести">▶</button>
+            <span id="playback-clock">0:00.0</span>
+            <div id="timeline" class="timeline" role="group" tabindex="0" aria-label="Полоса воспроизведения">
+              <div class="playback-track"></div><div id="played" class="played"></div><div id="cut-markers"></div><div id="cut-selection" class="cut-selection" hidden></div><div id="playhead" class="playhead"></div>
+              <button id="cut-start" class="handle" role="slider" aria-label="Левый край удаляемого участка" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden></button>
+              <button id="cut-end" class="handle" role="slider" aria-label="Правый край удаляемого участка" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" hidden></button>
+            </div>
+            <span id="timeline-end">0:00.0</span>
+          </div>
+          <p id="cut-description" hidden></p>
+        </div>
+        <button id="toggle-controls" class="controls-toggle" aria-controls="player-controls" aria-expanded="true" aria-label="Скрыть управление" title="Скрыть управление"><svg class="controls-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></button>
+      </div>
+      <p id="editstatus" class="status" role="status" aria-live="polite"></p>
+      <progress id="progress" max="100" value="0" hidden></progress>
+      <p id="effects-hint" class="muted" role="status" hidden></p>
+      <div class="actions"><button id="delete-fragment">Обрезать видео</button><a id="download" class="button">Скачать готовое видео</a></div>
+      <details id="watermarks" class="watermarks"><summary>Убрать надписи и водяные знаки</summary>
+        <p class="muted">Поставьте видео на паузу. Нажмите «Выделить надпись» и обведите её на видео.</p>
+        <button id="select-regions" class="secondary">Выделить надпись</button><button id="clear-regions" class="text-button">Убрать все рамки</button>
+        <div id="region-list" class="region-list" aria-label="Выбрать рамку"></div>
+        <p class="muted">Нажмите на рамку, чтобы выбрать её. Тяните внутри для перемещения, за точки по краям — для изменения размера.</p>
+        <div id="region-effects" hidden>
+          <label for="region-mode">Для выбранной рамки:</label>
+          <select id="region-mode"><option value="remove">Убрать надпись</option><option value="blur">Размыть область</option></select>
+          <div id="blur-controls" hidden><label for="blur-strength">Сила размытия: <span id="blur-value">15</span></label><input id="blur-strength" type="range" min="1" max="30" value="15"></div>
+        </div>
+        <button id="delete-region" class="secondary" disabled>Удалить выбранную рамку</button>
+        <p id="regions-info" class="muted">Можно выбрать до 5 неподвижных надписей.</p>
+        <button id="apply-regions">Применить к видео</button>
+        <div id="regions-feedback" role="status" aria-live="polite" hidden><p id="regions-editstatus"></p><progress id="regions-progress" max="100" value="0" aria-label="Обработка всех рамок"></progress></div>
+        <p class="muted">При удалении на сложном фоне могут остаться следы. Размытие скрывает надпись размытым пятном.</p>
+      </details>
+      <p><a id="original" class="original">Скачать оригинал без изменений</a></p>
+    </section>
+    <p class="footer">Для внутреннего использования ALFAPROM. Скачивай только материалы, на которые у компании есть право или разрешение.</p>
+  </section>
+</main>
+<script src="{{ url_for('static', filename='effects.js') }}?v=manager-feedback-1"></script>
+<script src="{{ url_for('static', filename='editor.js') }}?v=manager-feedback-1"></script>
+</body>
+</html>
